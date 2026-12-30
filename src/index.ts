@@ -7,7 +7,7 @@ import { updateFeedbacks, type SamsungFeedbacks } from './feedbacks.js'
 import { updatePresets } from './presets.js'
 import { SamsungRemote, type SamsungKey } from './remote.js'
 import { updateVariableDefinitions, type SamsungVariables } from './variables.js'
-import { sendWakeOnLan } from './wake.js'
+import { getBroadcastAddress, sendWakeOnLan } from './wake.js'
 
 export interface SamsungTypes extends InstanceTypes {
 	config: SamsungConfig
@@ -234,7 +234,9 @@ export default class ModuleInstance extends InstanceBase<SamsungTypes> {
 	 */
 	async wakeTv(): Promise<boolean> {
 		if (!this.config.macAddress) throw new Error('No MAC address configured, so Wake-on-LAN cannot be sent')
-		await sendWakeOnLan(this.config.macAddress)
+		const broadcastAddress = getBroadcastAddress(this.config.host)
+		this.log('debug', `Broadcasting Wake-on-LAN to ${broadcastAddress}`)
+		await sendWakeOnLan(this.config.macAddress, broadcastAddress)
 		const deadline = Date.now() + WAKE_TIMEOUT_MS
 		while (Date.now() < deadline) {
 			await new Promise((resolve) => setTimeout(resolve, WAKE_POLL_INTERVAL_MS))
